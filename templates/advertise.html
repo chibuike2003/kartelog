@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+    <span class="bg-amber-100 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full uppercase">Kartelog Broadcast Ads</span>
+    <h1 class="text-3xl font-black mt-3">Advertise to Everyone on Kartelog</h1>
+    <p class="text-sm text-slate-600 mt-2">Choose Monthly (₦1,000), Half-Year (₦6,000), or Full-Year (₦12,000) to broadcast across the entire platform.</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+        <div class="border-2 border-emerald-500 rounded-2xl p-4 bg-emerald-50/40">
+            <h3 class="font-bold text-sm">Monthly</h3>
+            <p class="text-2xl font-black mt-1">₦1,000</p>
+            <p class="text-xs text-slate-500">30 Days</p>
+        </div>
+        <div class="border rounded-2xl p-4">
+            <h3 class="font-bold text-sm">Half-Year</h3>
+            <p class="text-2xl font-black mt-1">₦6,000</p>
+            <p class="text-xs text-slate-500">6 Months</p>
+        </div>
+        <div class="border rounded-2xl p-4">
+            <h3 class="font-bold text-sm">Full Year</h3>
+            <p class="text-2xl font-black mt-1">₦12,000</p>
+            <p class="text-xs text-slate-500">12 Months</p>
+        </div>
+    </div>
+
+    <div class="space-y-4">
+        <input type="text" id="adName" placeholder="Advertiser / Business Name" class="w-full border rounded-xl p-3 text-sm">
+        <input type="email" id="adEmail" placeholder="Email Address" class="w-full border rounded-xl p-3 text-sm">
+        <input type="text" id="adHeadline" placeholder="Ad Headline" class="w-full border rounded-xl p-3 text-sm">
+        <input type="url" id="adUrl" placeholder="Target Link (https://...)" class="w-full border rounded-xl p-3 text-sm">
+        <input type="url" id="adImage" placeholder="Banner Image URL (Optional)" class="w-full border rounded-xl p-3 text-sm">
+        <select id="adPlan" class="w-full border rounded-xl p-3 text-sm font-bold">
+            <option value="monthly" data-amount="1000">Monthly - ₦1,000</option>
+            <option value="half_year" data-amount="6000">Half-Year - ₦6,000</option>
+            <option value="full_year" data-amount="12000">Full Year - ₦12,000</option>
+        </select>
+        <button onclick="payForAd()" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-3.5 rounded-xl text-sm">
+            Pay With Paystack & Publish Ad
+        </button>
+    </div>
+</div>
+
+<script>
+function payForAd() {
+    const planSelect = document.getElementById('adPlan');
+    const planType = planSelect.value;
+    const amount = parseFloat(planSelect.options[planSelect.selectedIndex].dataset.amount);
+    const email = document.getElementById('adEmail').value;
+
+    const handler = PaystackPop.setup({
+        key: '{{ paystack_public_key }}',
+        email: email,
+        amount: amount * 100,
+        currency: 'NGN',
+        ref: 'KTL_AD_' + Date.now(),
+        callback: function(response) {
+            fetch('/advertise', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    advertiser_name: document.getElementById('adName').value,
+                    advertiser_email: email,
+                    headline: document.getElementById('adHeadline').value,
+                    target_url: document.getElementById('adUrl').value,
+                    banner_image: document.getElementById('adImage').value,
+                    plan_type: planType,
+                    paystack_ref: response.reference
+                })
+            }).then(res => res.json()).then(data => {
+                alert(data.message);
+                window.location.href = '/';
+            });
+        }
+    });
+    handler.openIframe();
+}
+</script>
+{% endblock %}

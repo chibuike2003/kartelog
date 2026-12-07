@@ -1,0 +1,281 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="bg-white border border-slate-200 rounded-3xl p-6 md:p-8 shadow-sm mb-6">
+    <div class="flex flex-wrap justify-between items-start gap-4 border-b pb-5">
+        <div>
+            <span class="text-xs font-black bg-slate-900 text-white px-3 py-1 rounded-lg">{{ order.order_ref }}</span>
+            <span class="text-xs font-bold uppercase ml-2 text-emerald-700">{{ order.order_status.replace('_', ' ') }}</span>
+            <h1 class="text-2xl font-black mt-2">{{ order.item_summary }}</h1>
+            <p class="text-xs text-slate-600 mt-1">Pickup: <strong>{{ order.pickup_address }}</strong> &rarr; Delivery: <strong>{{ order.delivery_address }}</strong></p>
+            {% if order.scheduled_slot %}
+                <p class="text-xs text-slate-600 mt-0.5">Scheduled Slot: <strong>{{ order.scheduled_slot }}</strong></p>
+            {% endif %}
+            {% if order.payment_status == 'escrow_held' and current_user.id == order.customer_id %}
+                <p class="text-xs font-extrabold text-indigo-700 mt-1">Your Mandatory 6-Digit Delivery OTP: {{ order.delivery_otp }}</p>
+            {% endif %}
+        </div>
+
+        <!-- Google Meet Voice & Video Call Buttons -->
+        <div class="flex flex-wrap gap-2">
+            <button onclick="launchGoogleMeetCall({{ order.id }}, '{{ order.meet_room_url }}', 'Google Meet Voice')" class="bg-slate-100 hover:bg-slate-200 text-slate-900 px-4 py-2 rounded-xl text-xs font-bold">
+                Google Meet Voice Call
+            </button>
+            <button onclick="launchGoogleMeetCall({{ order.id }}, '{{ order.meet_room_url }}', 'Google Meet Video')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-xl text-xs font-bold">
+                Google Meet Video Call
+            </button>
+            <a href="{{ url_for('support') }}?order_ref={{ order.order_ref }}" class="bg-rose-50 text-rose-700 border border-rose-200 px-4 py-2 rounded-xl text-xs font-bold">
+                Dispute / Complaint
+            </a>
+        </div>
+    </div>
+
+    <!-- Custom Google Meet Room Link Bar -->
+    <form action="{{ url_for('set_order_meet_link', order_id=order.id) }}" method="POST" class="mt-4 bg-indigo-50/60 border border-indigo-200 rounded-2xl p-3.5 flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-extrabold text-indigo-950">Google Meet Link:</span>
+        <input type="url" name="meet_room_url" value="{{ order.meet_room_url }}" placeholder="https://meet.google.com/..." class="flex-1 min-w-[220px] border rounded-lg px-3 py-1.5 bg-white">
+        <button type="submit" class="bg-indigo-600 text-white px-3.5 py-1.5 rounded-lg font-bold">Save & Share Meet Link</button>
+    </form>
+
+    {% if bundle_items %}
+    <div class="mt-4 bg-amber-50/60 border border-amber-200 rounded-2xl p-4 text-xs">
+        <p class="font-extrabold text-amber-950 mb-1.5">Bundle Items Included:</p>
+        <ul class="space-y-1">
+            {% for bi in bundle_items %}
+            <li>&bull; {{ bi.title }} &times; {{ bi.qty }} — ₦{{ "{:,.2f}".format(bi.line_total) }}</li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+    <!-- Multi-Round Negotiation Panels -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+        {% if order.order_mode in ['marketplace', 'bundle'] %}
+        <div class="bg-slate-50 p-5 rounded-2xl border">
+            <h2 class="font-extrabold text-sm mb-2">Goods / Service Multi-Round Bargaining (Rounds: {{ order.item_bargain_rounds }})</h2>
+            <p class="text-xs">Total Base: ₦{{ "{:,.2f}".format(order.original_item_price) }} | Customer Offer: <strong>₦{{ "{:,.2f}".format(order.customer_item_offer) }}</strong> | Vendor Counter: <strong>₦{{ "{:,.2f}".format(order.vendor_item_counter) }}</strong></p>
+            <p class="text-xs font-bold text-emerald-700 mt-1">Status: {{ order.item_price_status|upper }} {% if order.agreed_item_price %}(Agreed: ₦{{ "{:,.2f}".format(order.agreed_item_price) }}){% endif %}</p>
+
+            {% if order.item_price_status == 'negotiating' and current_user.role in ['customer', 'vendor'] %}
+            <form action="{{ url_for('negotiate_price', order_id=order.id) }}" method="POST" class="mt-3 space-y-2">
+                <input type="hidden" name="target" value="item">
+                <input type="number" name="offer_amount" placeholder="New Counter Offer (Naira)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white">
+                <input type="text" name="note" placeholder="Optional note (no phone/email before payment)" class="w-full border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <div class="flex gap-2">
+                    <button type="submit" name="decision" value="counter" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-bold">Counter</button>
+                    <button type="submit" name="decision" value="accept" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Accept</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if order.requires_dispatch %}
+        <div class="bg-slate-50 p-5 rounded-2xl border">
+            <h2 class="font-extrabold text-sm mb-2">Dispatch Rider Price Bargaining (Rounds: {{ order.rider_bargain_rounds }})</h2>
+            <p class="text-xs">Customer Offer: <strong>₦{{ "{:,.2f}".format(order.customer_rider_offer) }}</strong> | Rider Counter: <strong>₦{{ "{:,.2f}".format(order.rider_counter_offer) }}</strong></p>
+            <p class="text-xs font-bold text-emerald-700 mt-1">Status: {{ "CLOSED & ACCEPTED" if order.dispatch_locked else order.rider_price_status|upper }} {% if order.agreed_rider_price %}(Agreed: ₦{{ "{:,.2f}".format(order.agreed_rider_price) }}){% endif %}</p>
+
+            {% if not order.dispatch_locked and order.rider_price_status in ['open', 'negotiating'] and current_user.role in ['customer', 'rider'] %}
+            <form action="{{ url_for('negotiate_price', order_id=order.id) }}" method="POST" class="mt-3 space-y-2">
+                <input type="hidden" name="target" value="rider">
+                <input type="number" name="offer_amount" placeholder="New Rider Offer (Naira)" class="w-full border rounded-lg px-3 py-2 text-xs bg-white">
+                <input type="text" name="note" placeholder="Optional note (no phone/email before payment)" class="w-full border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <div class="flex gap-2">
+                    <button type="submit" name="decision" value="counter" class="bg-slate-800 text-white px-4 py-2 rounded-lg text-xs font-bold">Counter</button>
+                    <button type="submit" name="decision" value="accept" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-xs font-bold">Accept</button>
+                </div>
+            </form>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Riders in Customer Location & Switch Rider Before Delivery Confirmation -->
+    {% if order.requires_dispatch and current_user.id == order.customer_id and order.payment_status == 'escrow_held' %}
+    <div class="mt-6 bg-emerald-50/70 border border-emerald-200 rounded-2xl p-5">
+        <h3 class="text-sm font-extrabold text-emerald-950 mb-1">Verified Riders in Your Location (Switch Rider If Delivery Is Still Unconfirmed)</h3>
+        <p class="text-xs text-slate-600 mb-3">Since receipt has not been confirmed yet, you can select or switch to another verified rider below.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            {% for rdr in nearby_riders %}
+            <div class="bg-white border rounded-xl p-3 flex flex-col justify-between gap-2">
+                <div>
+                    <p class="font-extrabold text-slate-900">{{ rdr.business_name or rdr.full_name }}</p>
+                    <p class="text-slate-500">Zone: <strong>{{ rdr.service_zone }}</strong> | Status: {{ 'Online' if rdr.is_online else 'Offline' }}</p>
+                </div>
+                {% if order.rider_id == rdr.id %}
+                    <span class="bg-emerald-100 text-emerald-800 font-extrabold px-3 py-1.5 rounded-lg text-center">Current Assigned Rider</span>
+                {% else %}
+                    <form action="{{ url_for('reassign_order_rider', order_id=order.id) }}" method="POST">
+                        <input type="hidden" name="new_rider_id" value="{{ rdr.id }}">
+                        <button type="submit" class="w-full bg-slate-900 hover:bg-emerald-600 text-white font-bold py-1.5 rounded-lg transition">
+                            Collect / Switch to This Rider
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+            {% else %}
+            <p class="text-slate-500">No other verified riders available right now.</p>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Negotiation Transcript & In-Order Text Thread -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+        <div class="bg-slate-50 border rounded-2xl p-4">
+            <h3 class="text-xs font-extrabold uppercase text-slate-600 mb-2">Negotiation Activity History</h3>
+            <div class="space-y-1.5 text-xs max-h-48 overflow-y-auto">
+                {% for entry in logs %}
+                <div class="flex justify-between border-b border-slate-200 pb-1">
+                    <span><strong>{{ entry.sender }}</strong> ({{ entry.role }}): {{ entry.note }}</span>
+                    <span class="text-slate-400">{{ entry.time }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="bg-slate-50 border rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+                <h3 class="text-xs font-extrabold uppercase text-slate-600 mb-2">In-Order Coordination Chat</h3>
+                <div class="space-y-1.5 text-xs max-h-40 overflow-y-auto mb-3">
+                    {% for m in thread_messages %}
+                    <div class="border-b border-slate-200 pb-1">
+                        <span class="font-bold">{{ m.sender }} ({{ m.role }}):</span> {{ m.text }}
+                        <span class="text-[10px] text-slate-400 ml-1">{{ m.time }}</span>
+                    </div>
+                    {% else %}
+                    <p class="text-slate-400">No messages yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+            <form action="{{ url_for('post_order_message', order_id=order.id) }}" method="POST" class="flex gap-2">
+                <input type="text" name="message" required placeholder="Type message..." class="flex-1 border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <button type="submit" class="bg-slate-900 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold">Send</button>
+            </form>
+        </div>
+    </div>
+
+    {% if order.requires_dispatch %}
+    <div class="mt-6 bg-slate-50 border rounded-2xl p-4">
+        <h3 class="text-xs font-extrabold uppercase text-slate-700 mb-2">Pickup & Delivery Proof</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div>
+                <p class="font-bold text-slate-600 mb-1">Pickup Proof</p>
+                {% if order.pickup_proof_img %}
+                    <img src="{{ order.pickup_proof_img }}" class="w-40 h-28 object-cover rounded-xl border">
+                {% else %}
+                    <p class="text-slate-400">Pending pickup proof</p>
+                {% endif %}
+            </div>
+            <div>
+                <p class="font-bold text-slate-600 mb-1">Delivery Proof</p>
+                {% if order.delivery_proof_img %}
+                    <img src="{{ order.delivery_proof_img }}" class="w-40 h-28 object-cover rounded-xl border">
+                {% else %}
+                    <p class="text-slate-400">Pending delivery proof</p>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if current_user.id == order.rider_id or current_user.role == 'admin' %}
+        <form action="{{ url_for('upload_proof_photo', order_id=order.id) }}" method="POST" enctype="multipart/form-data" class="mt-3 flex flex-wrap gap-2 items-center">
+            <select name="stage" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white">
+                <option value="pickup">Pickup Proof</option>
+                <option value="delivery">Delivery Proof</option>
+            </select>
+            <input type="file" name="proof_file" required class="text-xs">
+            <button type="submit" class="bg-slate-900 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold">Upload Proof</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <div class="mt-6 pt-5 border-t flex flex-wrap items-center justify-between gap-4">
+        <div class="text-xs text-slate-600">
+            Total Escrow Amount: <strong class="text-lg text-slate-900">₦{{ "{:,.2f}".format((order.agreed_item_price or 0) + (order.agreed_rider_price or 0)) }}</strong>
+            <span class="block text-[11px] text-slate-500">Kartelog automatically retains 5% from both Vendor and Rider upon owner OTP delivery confirmation.</span>
+        </div>
+
+        {% if current_user.id == order.customer_id and order.order_status == 'ready_to_pay' %}
+            <button onclick="payOrderWithPaystack({{ order.id }}, '{{ current_user.email }}', {{ (order.agreed_item_price or 0) + (order.agreed_rider_price or 0) }}, '{{ order.order_ref }}')"
+                    class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl text-sm shadow">
+                Pay With Paystack Into Escrow
+            </button>
+        {% elif current_user.id == order.customer_id and order.payment_status == 'escrow_held' %}
+            <form action="{{ url_for('confirm_delivery_release_funds', order_id=order.id) }}" method="POST" class="flex flex-wrap items-center gap-2">
+                <input type="text" name="delivery_otp" required maxlength="6" placeholder="Enter 6-Digit OTP ({{ order.delivery_otp }})" class="border border-indigo-300 rounded-xl px-3 py-2.5 text-xs w-52">
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-black px-6 py-3 rounded-xl text-sm shadow-lg">
+                    Confirm Receipt & Release Payout
+                </button>
+            </form>
+        {% elif order.payment_status == 'released' %}
+            <span class="bg-emerald-100 text-emerald-900 font-bold px-4 py-2.5 rounded-xl text-xs">
+                Confirmed - 95% Released to Bank Accounts - 5% Kartelog Fee Deducted
+            </span>
+        {% endif %}
+    </div>
+
+    {% if current_user.id == order.customer_id and order.payment_status == 'released' and not order.review_rating %}
+    <form action="{{ url_for('submit_order_review', order_id=order.id) }}" method="POST" class="mt-6 pt-5 border-t grid grid-cols-1 md:grid-cols-4 gap-3">
+        <select name="rating" class="border rounded-xl p-2.5 text-sm font-bold">
+            <option value="5">5 Stars - Excellent</option>
+            <option value="4">4 Stars - Good</option>
+            <option value="3">3 Stars - Fair</option>
+            <option value="2">2 Stars - Poor</option>
+            <option value="1">1 Star - Bad</option>
+        </select>
+        <input type="text" name="comment" required placeholder="Share your delivery & product/service feedback..." class="md:col-span-2 border rounded-xl p-2.5 text-sm">
+        <button type="submit" class="bg-slate-900 text-white font-bold rounded-xl p-2.5 text-sm">Submit Review</button>
+    </form>
+    {% endif %}
+
+    {% if order.requires_dispatch %}
+    <div class="mt-6">
+        <div class="flex flex-wrap justify-between items-center mb-2 gap-2">
+            <h3 class="text-xs font-extrabold uppercase text-slate-700">Google Maps Live Rider & Business Telemetry</h3>
+            <span id="eta-badge-{{ order.id }}" class="text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-full">
+                Calculating Live Route & ETA...
+            </span>
+        </div>
+        <div id="map-{{ order.id }}" class="w-full h-72 rounded-2xl border border-slate-200 z-10"></div>
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                initOrderLiveMap(
+                    {{ order.id }},
+                    {{ order.vendor.business_lat if order.vendor else 6.4698 }},
+                    {{ order.vendor.business_lng if order.vendor else 3.5852 }},
+                    {{ order.rider.current_lat if order.rider else 6.4710 }},
+                    {{ order.rider.current_lng if order.rider else 3.5880 }},
+                    {{ 'true' if current_user.role == 'rider' else 'false' }},
+                    {{ order.delivery_lat or 6.4750 }},
+                    {{ order.delivery_lng or 3.5920 }}
+                );
+            });
+        </script>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function payOrderWithPaystack(orderId, email, amountNgn, orderRef) {
+    const handler = PaystackPop.setup({
+        key: '{{ paystack_public_key }}',
+        email: email,
+        amount: Math.round(amountNgn * 100),
+        currency: 'NGN',
+        ref: orderRef + '_' + Date.now(),
+        callback: function(response) {
+            fetch(`/api/order/${orderId}/verify-payment`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ reference: response.reference })
+            }).then(res => res.json()).then(data => {
+                alert(data.message);
+                window.location.reload();
+            });
+        }
+    });
+    handler.openIframe();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <h1 class="text-2xl font-black">Financial Ledger, Escrow & 5% Kartelog Commission Breakdown</h1>
+    <a href="{{ url_for('export_wallet_csv') }}" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold">
+        Export Ledger CSV
+    </a>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+    <div class="bg-white border rounded-2xl p-5">
+        <p class="text-xs font-bold text-slate-500 uppercase">Settled Net Volume</p>
+        <p class="text-2xl font-black text-emerald-700 mt-1">₦{{ "{:,.2f}".format(total_net) }}</p>
+    </div>
+    <div class="bg-white border rounded-2xl p-5">
+        <p class="text-xs font-bold text-slate-500 uppercase">Held in Escrow</p>
+        <p class="text-2xl font-black text-amber-600 mt-1">₦{{ "{:,.2f}".format(pending_escrow) }}</p>
+    </div>
+    <div class="bg-white border rounded-2xl p-5">
+        <p class="text-xs font-bold text-slate-500 uppercase">5% Kartelog Platform Fees</p>
+        <p class="text-2xl font-black text-slate-900 mt-1">₦{{ "{:,.2f}".format(total_fees) }}</p>
+    </div>
+</div>
+
+<div class="bg-white border rounded-2xl p-6 shadow-sm overflow-x-auto">
+    <h2 class="text-lg font-extrabold mb-4">Settled Transactions</h2>
+    <table class="w-full text-left text-xs border-collapse">
+        <thead>
+            <tr class="border-b text-slate-500 uppercase">
+                <th class="py-2 pr-4">Order Ref</th>
+                <th class="py-2 pr-4">Item / Dispatch</th>
+                <th class="py-2 pr-4">Vendor Net (95%)</th>
+                <th class="py-2 pr-4">Rider Net (95%)</th>
+                <th class="py-2 pr-4">Kartelog 5% Fee</th>
+                <th class="py-2">Paystack Ref</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for o in settled_orders %}
+            <tr class="border-b">
+                <td class="py-2.5 pr-4 font-bold">{{ o.order_ref }}</td>
+                <td class="py-2.5 pr-4">{{ o.item_summary }}</td>
+                <td class="py-2.5 pr-4">₦{{ "{:,.2f}".format(o.vendor_net_payout) }}</td>
+                <td class="py-2.5 pr-4">₦{{ "{:,.2f}".format(o.rider_net_payout) }}</td>
+                <td class="py-2.5 pr-4 font-bold text-emerald-700">₦{{ "{:,.2f}".format(o.kartelog_item_fee + o.kartelog_rider_fee) }}</td>
+                <td class="py-2.5 text-slate-500">{{ o.paystack_ref }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="py-4 text-slate-500">No completed payouts yet.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

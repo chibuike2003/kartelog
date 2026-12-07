@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
+    <div class="bg-white border rounded-3xl p-6 shadow-sm">
+        <h2 class="text-xl font-black mb-4">Sign In</h2>
+        <form method="POST" class="space-y-3">
+            <input type="hidden" name="action" value="login">
+            <input type="email" name="email" required placeholder="Email Address" class="w-full border rounded-xl p-3 text-sm">
+            <input type="password" name="password" required placeholder="Password" class="w-full border rounded-xl p-3 text-sm">
+            <button type="submit" class="w-full bg-slate-900 text-white font-bold py-3 rounded-xl text-sm">Sign In</button>
+        </form>
+        <div class="mt-4 p-3 bg-slate-50 rounded-xl text-xs text-slate-600">
+            <p><strong>SuperAdmin:</strong> admin@kartelog.com / Admin123!</p>
+        </div>
+    </div>
+
+    <div class="bg-white border rounded-3xl p-6 shadow-sm">
+        <h2 class="text-xl font-black mb-4">Register</h2>
+        <form method="POST" class="space-y-3">
+            <input type="hidden" name="action" value="register">
+            <select name="role" class="w-full border rounded-xl p-3 text-sm font-bold">
+                <option value="customer">Customer</option>
+                <option value="vendor">Verified Vendor (Products & Services)</option>
+                <option value="rider">Dispatch Rider</option>
+            </select>
+            <input type="text" name="full_name" required placeholder="Full Name" class="w-full border rounded-xl p-3 text-sm">
+            <input type="email" name="email" required placeholder="Email Address" class="w-full border rounded-xl p-3 text-sm">
+            <input type="text" name="phone" required placeholder="Phone Number" class="w-full border rounded-xl p-3 text-sm">
+            <input type="text" name="business_name" placeholder="Business / Fleet Name (Vendors & Riders)" class="w-full border rounded-xl p-3 text-sm">
+            <input type="text" name="business_address" placeholder="Shop / Base Address" class="w-full border rounded-xl p-3 text-sm">
+            <input type="password" name="password" required placeholder="Password" class="w-full border rounded-xl p-3 text-sm">
+            <button type="submit" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-xl text-sm">Create Account</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

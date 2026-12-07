@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+    <h1 class="text-2xl font-black">Complaints, Feedback & Customer Care</h1>
+    <p class="text-sm text-slate-600 mt-1">Submit a transaction dispute, feedback, or general customer care request.</p>
+
+    <form method="POST" class="space-y-4 mt-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <select name="ticket_type" class="border rounded-xl p-3 text-sm font-semibold">
+                <option value="transaction_dispute">Transaction Complaint / Dispute</option>
+                <option value="feedback">Transaction / Platform Feedback</option>
+                <option value="customer_care">General Customer Care</option>
+                <option value="contact_us">Contact Us</option>
+            </select>
+            <input type="text" name="order_ref" value="{{ request.args.get('order_ref', '') }}" placeholder="Order Reference (optional)" class="border rounded-xl p-3 text-sm">
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <input type="text" name="sender_name" required placeholder="Your Full Name" class="border rounded-xl p-3 text-sm">
+            <input type="email" name="sender_email" required placeholder="Your Email Address" class="border rounded-xl p-3 text-sm">
+        </div>
+        <input type="text" name="subject" required placeholder="Subject" class="w-full border rounded-xl p-3 text-sm">
+        <textarea name="message" rows="5" required placeholder="Enter details..." class="w-full border rounded-xl p-3 text-sm"></textarea>
+        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl text-sm">
+            Submit Request
+        </button>
+    </form>
+</div>
+{% endblock %}

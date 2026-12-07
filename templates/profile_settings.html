@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-3xl mx-auto bg-white border border-slate-200 rounded-3xl p-8 shadow-sm">
+    <h1 class="text-2xl font-black mb-6">Account, Addresses, Zone & Security Settings</h1>
+
+    <form method="POST" class="space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="text-xs font-bold block mb-1">Full Name</label>
+                <input type="text" name="full_name" value="{{ current_user.full_name }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+            <div>
+                <label class="text-xs font-bold block mb-1">Phone Number</label>
+                <input type="text" name="phone" value="{{ current_user.phone }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+                <label class="text-xs font-bold block mb-1">Primary Delivery Address</label>
+                <input type="text" name="saved_delivery_address" value="{{ current_user.saved_delivery_address or '' }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+            <div>
+                <label class="text-xs font-bold block mb-1">Secondary Delivery Address</label>
+                <input type="text" name="secondary_delivery_address" value="{{ current_user.secondary_delivery_address or '' }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+        </div>
+
+        {% if current_user.role in ['vendor', 'rider'] %}
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div>
+                <label class="text-xs font-bold block mb-1">Business / Base Address</label>
+                <input type="text" name="business_address" value="{{ current_user.business_address or '' }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+            <div>
+                <label class="text-xs font-bold block mb-1">Operational Zone</label>
+                <input type="text" name="service_zone" value="{{ current_user.service_zone or 'All Zones' }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+            <div>
+                <label class="text-xs font-bold block mb-1">Latitude</label>
+                <input type="text" name="business_lat" value="{{ current_user.business_lat }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+            <div>
+                <label class="text-xs font-bold block mb-1">Longitude</label>
+                <input type="text" name="business_lng" value="{{ current_user.business_lng }}" class="w-full border rounded-xl p-3 text-sm">
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="flex items-center gap-2 pt-2">
+            <input type="checkbox" id="isOnline" name="is_online" {% if current_user.is_online %}checked{% endif %} class="rounded">
+            <label for="isOnline" class="text-sm font-bold">Active / Online for Orders & Dispatch</label>
+        </div>
+
+        <div>
+            <label class="text-xs font-bold block mb-1">New Password (leave blank to keep current)</label>
+            <input type="password" name="new_password" placeholder="Enter new password" class="w-full border rounded-xl p-3 text-sm">
+        </div>
+
+        <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-6 py-3 rounded-xl text-sm">
+            Save Settings
+        </button>
+    </form>
+</div>
+{% endblock %}

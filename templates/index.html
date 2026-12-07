@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<style>
+    @keyframes floatSlow {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-8px); }
+    }
+    @keyframes gradientShift {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    @keyframes shimmerSweep {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+    @keyframes marqueeLeft {
+        0% { transform: translateX(0%); }
+        100% { transform: translateX(-50%); }
+    }
+    @keyframes marqueeRight {
+        0% { transform: translateX(-50%); }
+        100% { transform: translateX(0%); }
+    }
+    .hero-animated-bg {
+        background: linear-gradient(-45deg, #020617, #064e3b, #0f172a, #1e1b4b);
+        background-size: 300% 300%;
+        animation: gradientShift 14s ease infinite;
+    }
+    .animate-float { animation: floatSlow 5.5s ease-in-out infinite; }
+    .reveal-on-scroll {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-on-scroll.is-visible { opacity: 1; transform: translateY(0); }
+    .btn-shimmer { position: relative; overflow: hidden; }
+    .btn-shimmer::after {
+        content: "";
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+        transform: translateX(-100%);
+    }
+    .btn-shimmer:hover::after { animation: shimmerSweep 0.85s ease; }
+    .marquee-wrapper { overflow: hidden; position: relative; width: 100%; }
+    .marquee-track-left { display: flex; width: max-content; animation: marqueeLeft 28s linear infinite; }
+    .marquee-track-right { display: flex; width: max-content; animation: marqueeRight 32s linear infinite; }
+    .marquee-wrapper:hover .marquee-track-left,
+    .marquee-wrapper:hover .marquee-track-right { animation-play-state: paused; }
+</style>
+
+<div class="marquee-wrapper bg-emerald-950 text-emerald-100 border border-emerald-700/40 rounded-2xl py-2.5 mb-6 shadow-sm">
+    <div class="marquee-track-left gap-8 items-center text-xs font-bold tracking-wide">
+        <span class="whitespace-nowrap px-3">MULTI-ROUND BARGAINING & MULTI-ITEM BUNDLE CART</span>
+        <span class="whitespace-nowrap px-3 text-amber-300">STANDALONE DISPATCH RIDERS — NO MARKET PURCHASE REQUIRED</span>
+        <span class="whitespace-nowrap px-3 text-teal-200">PAYSTACK ESCROW • 95% DIRECT BANK PAYOUTS • 5% KARTELOG FEE</span>
+        <span class="whitespace-nowrap px-3 text-sky-200">GOOGLE MAPS LIVE TRACKING + GOOGLE MEET VOICE & VIDEO</span>
+        <span class="whitespace-nowrap px-3">MULTI-ROUND BARGAINING & MULTI-ITEM BUNDLE CART</span>
+        <span class="whitespace-nowrap px-3 text-amber-300">STANDALONE DISPATCH RIDERS — NO MARKET PURCHASE REQUIRED</span>
+        <span class="whitespace-nowrap px-3 text-teal-200">PAYSTACK ESCROW • 95% DIRECT BANK PAYOUTS • 5% KARTELOG FEE</span>
+        <span class="whitespace-nowrap px-3 text-sky-200">GOOGLE MAPS LIVE TRACKING + GOOGLE MEET VOICE & VIDEO</span>
+    </div>
+</div>
+
+<section class="hero-animated-bg relative overflow-hidden text-white rounded-3xl p-8 md:p-14 mb-10 shadow-2xl border border-emerald-500/20">
+    <div class="pointer-events-none absolute -top-24 -right-24 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl animate-pulse"></div>
+    <div class="pointer-events-none absolute -bottom-28 -left-20 w-80 h-80 bg-indigo-500/20 rounded-full blur-3xl"></div>
+
+    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-7 space-y-5">
+            <div class="inline-flex items-center gap-2 bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase backdrop-blur-sm">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span>Verified Vendors & Riders - Paystack Escrow - 5% Platform Fee</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl lg:text-[3.25rem] font-black leading-[1.1] tracking-tight">
+                Bargain Every Price.
+                <span class="block text-transparent bg-clip-text bg-gradient-to-r from-emerald-300 via-teal-200 to-amber-200 mt-1">
+                    Name Your Rider Fee. Track Live.
+                </span>
+            </h1>
+
+            <p class="text-slate-300 text-base md:text-lg max-w-2xl leading-relaxed">
+                Buy single items or multi-item vendor bundles, bargain multiple rounds or buy immediately at listed price, track riders on Google Maps, and connect via Google Meet.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+                <a href="#marketplace-catalog" class="btn-shimmer bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-6 py-3.5 rounded-2xl text-sm shadow-lg transition">
+                    Browse Verified Listings &rarr;
+                </a>
+                <a href="#standalone-dispatch" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 font-bold px-6 py-3.5 rounded-2xl text-sm transition">
+                    Book Dispatch Rider Only
+                </a>
+                <button onclick="downloadKartelogMobileApp()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold px-6 py-3.5 rounded-2xl text-sm shadow-lg transition">
+                    Download Mobile App
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5">
+            <div class="animate-float bg-slate-900/80 backdrop-blur-xl border border-white/15 rounded-3xl p-6 shadow-2xl space-y-3 text-xs">
+                <p class="font-extrabold uppercase tracking-wider text-emerald-300">Escrow & Rider Safeguards</p>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5">
+                    <p class="font-extrabold text-white">1. Multi-Round & Bundle Bargaining</p>
+                    <p class="text-slate-400 mt-0.5">Counter-offer on single products, service bookings, or full vendor bundles—or accept base price instantly.</p>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5">
+                    <p class="font-extrabold text-white">2. Local Rider Selection & Reassignment</p>
+                    <p class="text-slate-400 mt-0.5">After paying, see riders in your location and switch to another rider if a delivery is still unconfirmed.</p>
+                </div>
+                <div class="bg-white/5 border border-white/10 rounded-2xl p-3.5">
+                    <p class="font-extrabold text-white">3. Google Maps, Google Meet & 95%/5% Split</p>
+                    <p class="text-slate-400 mt-0.5">Confirm receipt with your 6-digit OTP to release 95% to rider/vendor banks and retain 5% for Kartelog.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Standalone Dispatch Rider Booking (No Market Purchase Required) -->
+<section id="standalone-dispatch" class="reveal-on-scroll bg-white border border-emerald-200/80 rounded-3xl p-6 md:p-8 mb-10 shadow-sm">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-2">
+        <div>
+            <h2 class="text-xl md:text-2xl font-black text-slate-900">Book a Standalone Dispatch Rider (No Market Purchase Required)</h2>
+            <p class="text-sm text-slate-600 mt-0.5">Need a rider to pick up goods and bring them to your house? Propose the price you can afford.</p>
+        </div>
+        <span class="text-xs font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-3.5 py-1.5 rounded-full">5% Split Fee - Google Maps GPS</span>
+    </div>
+
+    <form action="{{ url_for('initiate_order') }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <input type="hidden" name="order_mode" value="standalone_dispatch">
+        <input type="text" name="item_summary" required placeholder="Goods / Package to Carry" class="border border-slate-200 rounded-xl px-3.5 py-3 text-sm">
+        <input type="text" name="pickup_address" required placeholder="Pickup Location" class="border border-slate-200 rounded-xl px-3.5 py-3 text-sm">
+        <input type="text" name="delivery_address" value="{{ current_user.saved_delivery_address if current_user.is_authenticated else '' }}" required placeholder="Your House Delivery Address" class="border border-slate-200 rounded-xl px-3.5 py-3 text-sm">
+        <input type="number" name="customer_rider_offer" required placeholder="Your Rider Offer (Naira)" class="border border-slate-200 rounded-xl px-3.5 py-3 text-sm">
+        <button type="submit" class="btn-shimmer bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl px-4 py-3 text-sm">
+            Request Dispatch Rider
+        </button>
+    </form>
+</section>
+
+{% if verified_vendors %}
+<section class="reveal-on-scroll mb-6">
+    <div class="marquee-wrapper bg-white border border-slate-200 rounded-2xl py-3 shadow-sm">
+        <div class="marquee-track-right gap-4 items-center">
+            {% for _ in range(2) %}
+                {% for v in verified_vendors %}
+                <a href="{{ url_for('vendor_storefront', vendor_id=v.id) }}" class="inline-flex items-center gap-2 bg-slate-50 hover:bg-emerald-50 border border-slate-200 rounded-xl px-4 py-2 whitespace-nowrap text-xs">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <strong class="text-slate-900">{{ v.business_name or v.full_name }}</strong>
+                    <span class="text-emerald-700 font-bold">({{ v.rating_avg }}*)</span>
+                    <span class="text-slate-500">{{ v.business_address }}</span>
+                </a>
+                {% endfor %}
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="reveal-on-scroll mb-12">
+    <h2 class="text-2xl font-black text-slate-900 mb-4">Verified Vendors & Service Providers</h2>
+    {% if verified_vendors %}
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for v in verified_vendors %}
+        <div class="group bg-white border border-slate-200 hover:border-emerald-400 rounded-2xl p-5 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-extrabold text-lg text-slate-900">{{ v.business_name or v.full_name }}</h3>
+                    <span class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded-full">Verified ({{ v.rating_avg }}*)</span>
+                </div>
+                <p class="text-xs text-slate-500 mt-2">Business Location: {{ v.business_address }} ({{ v.business_lat }}, {{ v.business_lng }})</p>
+            </div>
+            <div class="mt-5">
+                <a href="{{ url_for('vendor_storefront', vendor_id=v.id) }}" class="btn-shimmer block text-center bg-slate-900 group-hover:bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-extrabold transition">
+                    Visit Vendor Page & Live Map &rarr;
+                </a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-6 text-sm text-slate-500">
+        No verified vendors yet. Vendors appear here once they register, complete KYC, and are verified.
+    </div>
+    {% endif %}
+</section>
+
+<section id="marketplace-catalog" class="reveal-on-scroll">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <h2 class="text-2xl font-black text-slate-900">Products & Services Marketplace</h2>
+        <form method="GET" class="flex flex-wrap gap-2">
+            <select name="type" class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+                <option value="">All Types</option>
+                <option value="product" {% if l_type=='product' %}selected{% endif %}>Products</option>
+                <option value="service" {% if l_type=='service' %}selected{% endif %}>Services</option>
+            </select>
+            <input type="text" name="category" value="{{ category or '' }}" placeholder="Category..." class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+            <input type="text" name="q" value="{{ q or '' }}" placeholder="Search goods or services..." class="border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
+            <button class="bg-slate-900 hover:bg-emerald-600 text-white px-5 py-2 rounded-xl text-sm font-bold transition">Filter</button>
+        </form>
+    </div>
+
+    {% if listings %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {% for item in listings %}
+        <div class="group bg-white border border-slate-200 hover:border-emerald-400 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col">
+            <div class="relative overflow-hidden h-52">
+                <img src="{{ item.image_url }}" alt="{{ item.title }}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                <span class="absolute top-3 left-3 uppercase font-extrabold text-[11px] px-3 py-1 rounded-full bg-slate-950/80 text-white">
+                    {{ item.listing_type }}
+                </span>
+                {% if item.is_featured %}
+                <span class="absolute top-3 right-3 font-extrabold text-[11px] px-2.5 py-1 rounded-full bg-amber-400 text-slate-950">
+                    Featured
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="p-5 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center text-xs mb-1.5">
+                        <span class="text-slate-400 font-semibold">{{ item.category }}</span>
+                        <a href="{{ url_for('vendor_storefront', vendor_id=item.vendor.id) }}" class="text-emerald-700 font-extrabold hover:underline">
+                            {{ item.vendor.business_name or item.vendor.full_name }}
+                        </a>
+                    </div>
+                    <h3 class="font-extrabold text-lg text-slate-900">{{ item.title }}</h3>
+                    <p class="text-xs text-slate-600 mt-1.5">{{ item.description }}</p>
+                    <div class="flex items-baseline justify-between mt-3">
+                        <p class="text-2xl font-black text-slate-900">₦{{ "{:,.2f}".format(item.base_price) }}</p>
+                        {% if item.listing_type == 'product' %}
+                        <span class="text-xs font-bold text-slate-500">Stock: {{ item.stock_qty }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <form action="{{ url_for('add_to_cart') }}" method="POST" class="mt-3 flex gap-2">
+                    <input type="hidden" name="listing_id" value="{{ item.id }}">
+                    <input type="number" name="quantity" min="1" max="{{ item.stock_qty if item.listing_type == 'product' else 99 }}" value="1" class="w-20 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs">
+                    <button type="submit" class="flex-1 bg-slate-100 hover:bg-amber-100 text-slate-900 font-bold py-2 rounded-xl text-xs transition">
+                        + Add to Bundle Cart
+                    </button>
+                </form>
+
+                <form action="{{ url_for('initiate_order') }}" method="POST" class="mt-3 pt-3 border-t border-slate-100 space-y-2.5">
+                    <input type="hidden" name="order_mode" value="marketplace">
+                    <input type="hidden" name="listing_id" value="{{ item.id }}">
+
+                    {% if item.listing_type == 'product' %}
+                    <div>
+                        <label class="text-xs font-bold text-slate-700">Quantity to Buy (Available: {{ item.stock_qty }})</label>
+                        <input type="number" name="quantity_requested" min="1" max="{{ item.stock_qty }}" value="1" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm mt-0.5">
+                    </div>
+                    {% else %}
+                    <input type="hidden" name="quantity_requested" value="1">
+                    <input type="text" name="scheduled_slot" placeholder="Preferred Date/Time (optional)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                    {% endif %}
+
+                    <div>
+                        <label class="text-xs font-bold text-slate-700">Your Price Offer (₦)</label>
+                        <input type="number" name="customer_item_offer" value="{{ item.base_price }}" required class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm mt-0.5">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-xs font-bold text-slate-700">Dispatch Rider?</label>
+                            <select name="requires_dispatch" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 text-sm bg-white">
+                                <option value="yes">Yes, Deliver</option>
+                                <option value="no">Self Pickup</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-700">Your Rider Offer (₦)</label>
+                            <input type="number" name="customer_rider_offer" value="1500" class="w-full border border-slate-200 rounded-xl px-2.5 py-2 text-sm">
+                        </div>
+                    </div>
+
+                    <input type="text" name="delivery_address" value="{{ current_user.saved_delivery_address if current_user.is_authenticated else '' }}" required placeholder="Your House / Delivery Address" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="submit" class="btn-shimmer bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-md transition">
+                            Bargain Price
+                        </button>
+                        <button type="submit" name="buy_instant" value="1" class="bg-slate-900 hover:bg-slate-800 text-white font-extrabold py-2.5 rounded-xl text-xs transition">
+                            Buy Listed Price
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+        No products or services have been uploaded by a verified vendor yet.
+    </div>
+    {% endif %}
+</section>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+    document.querySelectorAll(".reveal-on-scroll").forEach((el) => observer.observe(el));
+});
+</script>
+{% endblock %}

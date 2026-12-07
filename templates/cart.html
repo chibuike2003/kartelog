@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block content %}
+<h1 class="text-2xl font-black mb-6">Multi-Item Vendor Bundle Cart</h1>
+
+{% if grouped_bundles %}
+<div class="space-y-6">
+    {% for grp in grouped_bundles %}
+    <div class="bg-white border border-slate-200 rounded-3xl p-6 shadow-sm">
+        <div class="flex flex-wrap justify-between items-center border-b pb-4 mb-4">
+            <div>
+                <h2 class="text-lg font-extrabold">{{ grp.vendor.business_name or grp.vendor.full_name }}</h2>
+                <p class="text-xs text-slate-500">Bundle Subtotal: <strong>₦{{ "{:,.2f}".format(grp.subtotal) }}</strong></p>
+            </div>
+        </div>
+
+        <div class="space-y-2 mb-5 text-xs">
+            {% for row in grp["items"] %}
+            <div class="flex justify-between items-center border-b pb-2">
+                <span><strong>{{ row.cart_item.listing.title }}</strong> &times; {{ row.cart_item.quantity }} (₦{{ "{:,.2f}".format(row.line_total) }})</span>
+                <form action="{{ url_for('remove_cart_item', item_id=row.cart_item.id) }}" method="POST">
+                    <button class="text-rose-600 font-bold hover:underline">Remove</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+
+        <form action="{{ url_for('checkout_vendor_bundle', vendor_id=grp.vendor.id) }}" method="POST" class="grid grid-cols-1 md:grid-cols-5 gap-3">
+            <input type="number" name="customer_item_offer" value="{{ grp.subtotal }}" required placeholder="Your Bundle Offer (₦)" class="border rounded-xl px-3 py-2.5 text-sm">
+            <select name="requires_dispatch" class="border rounded-xl px-3 py-2.5 text-sm bg-white">
+                <option value="yes">Deliver via Rider</option>
+                <option value="no">Self Pickup</option>
+            </select>
+            <input type="number" name="customer_rider_offer" value="1500" placeholder="Rider Offer (₦)" class="border rounded-xl px-3 py-2.5 text-sm">
+            <input type="text" name="delivery_address" value="{{ current_user.saved_delivery_address or '' }}" required placeholder="Delivery Address" class="border rounded-xl px-3 py-2.5 text-sm">
+            <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl px-4 py-2.5 text-sm">
+                Create Bundle Order
+            </button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="bg-white border border-slate-200 rounded-2xl p-8 text-center text-sm text-slate-500">
+    Your bundle cart is empty. Add items from the <a href="{{ url_for('index') }}" class="text-emerald-700 font-bold underline">Marketplace</a>.
+</div>
+{% endif %}
+{% endblock %}

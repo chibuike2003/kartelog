@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#059669">
+    <link rel="manifest" href="{{ url_for('pwa_manifest') }}">
+    <title>Kartelog - Global Multi-Vendor Marketplace, Services & Escrow Dispatch</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/custom.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    {% if google_maps_api_key and not google_maps_api_key.startswith('your_google_maps') %}
+    <script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_maps_api_key }}"></script>
+    {% endif %}
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    <script src="https://js.paystack.co/v1/inline.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans flex flex-col min-h-screen">
+
+    {% if active_ads %}
+    <div class="bg-gradient-to-r from-indigo-950 via-slate-900 to-emerald-950 text-white py-2 px-4 text-xs border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <span class="bg-amber-400 text-slate-950 font-extrabold px-2 py-0.5 rounded uppercase">Sponsored</span>
+            <div class="flex-1 overflow-x-auto flex gap-6">
+                {% for ad in active_ads %}
+                <a href="{{ ad.target_url }}" target="_blank" class="hover:underline flex items-center gap-2 whitespace-nowrap">
+                    <img src="{{ ad.banner_image }}" class="w-6 h-6 rounded object-cover">
+                    <strong>{{ ad.advertiser_name }}:</strong> {{ ad.headline }} &rarr;
+                </a>
+                {% endfor %}
+            </div>
+            <a href="{{ url_for('advertise') }}" class="text-amber-300 underline font-semibold">Advertise (N1,000/mo)</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-2">
+                <div class="w-9 h-9 bg-emerald-600 rounded-xl flex items-center justify-center text-white font-black text-xl">K</div>
+                <span class="text-xl font-extrabold tracking-tight text-slate-900">Kartelog</span>
+            </a>
+
+            <div class="flex flex-wrap items-center gap-3 text-sm font-semibold">
+                <a href="{{ url_for('index') }}" class="hover:text-emerald-600">Marketplace</a>
+                <a href="{{ url_for('index') }}#standalone-dispatch" class="hover:text-emerald-600">Dispatch Rider</a>
+                <a href="{{ url_for('advertise') }}" class="hover:text-emerald-600">Advertise</a>
+                <a href="{{ url_for('support') }}" class="hover:text-emerald-600">Disputes & Support</a>
+
+                <button onclick="downloadKartelogMobileApp()" class="bg-amber-400 hover:bg-amber-300 text-slate-950 px-3 py-1.5 rounded-lg text-xs font-extrabold shadow-sm">
+                    Download Mobile App
+                </button>
+
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'customer' %}
+                        <a href="{{ url_for('view_cart') }}" class="bg-amber-100 text-amber-950 px-3 py-1.5 rounded-lg text-xs font-extrabold">
+                            Bundle Cart ({{ cart_count }})
+                        </a>
+                    {% endif %}
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('superadmin_panel') }}" class="bg-rose-700 text-white px-4 py-2 rounded-lg hover:bg-rose-800">
+                            SuperAdmin Monitor
+                        </a>
+                    {% else %}
+                        <a href="{{ url_for('dashboard') }}" class="bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700">
+                            Dashboard
+                        </a>
+                        <a href="{{ url_for('wallet_ledger') }}" class="hover:text-emerald-600">Wallet & Ledger</a>
+                        <a href="{{ url_for('profile_settings') }}" class="hover:text-emerald-600">Settings</a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}" class="text-rose-600 hover:underline">Logout</a>
+                {% else %}
+                    <a href="{{ url_for('auth') }}" class="bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-800">Sign In / Join</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto w-full px-4 mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, msg in messages %}
+                <div class="p-3 rounded-xl mb-3 text-sm font-medium bg-emerald-50 border border-emerald-300 text-emerald-950">
+                    {{ msg }}
+                </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <main class="max-w-7xl mx-auto w-full px-4 py-6 flex-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-slate-950 text-slate-300 mt-16 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-8 text-xs">
+            <div>
+                <div class="flex items-center gap-2 mb-3">
+                    <div class="w-8 h-8 bg-emerald-600 rounded-lg flex items-center justify-center text-white font-black text-base">K</div>
+                    <span class="text-base font-extrabold text-white">Kartelog</span>
+                </div>
+                <p class="text-slate-400">Multi-vendor goods & services marketplace, standalone dispatch logistics, multi-round price bargaining, and Paystack escrow protection.</p>
+                <button onclick="downloadKartelogMobileApp()" class="mt-4 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold px-4 py-2 rounded-xl text-xs">
+                    Download Phone App
+                </button>
+            </div>
+            <div>
+                <h4 class="text-white font-bold uppercase mb-3">Marketplace & Logistics</h4>
+                <ul class="space-y-2">
+                    <li><a href="{{ url_for('index') }}" class="hover:text-emerald-400">Browse Verified Listings</a></li>
+                    <li><a href="{{ url_for('index') }}#standalone-dispatch" class="hover:text-emerald-400">Standalone Dispatch Booking</a></li>
+                    <li><a href="{{ url_for('advertise') }}" class="hover:text-emerald-400">Broadcast Ads (N1,000/mo)</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold uppercase mb-3">Trust & Support</h4>
+                <ul class="space-y-2">
+                    <li><a href="{{ url_for('legal_escrow_policy') }}" class="hover:text-emerald-400">Escrow, 5% Fee & Anti-Poaching Policy</a></li>
+                    <li><a href="{{ url_for('support') }}" class="hover:text-emerald-400">Transaction Disputes & Customer Care</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-bold uppercase mb-3">Escrow Guarantee</h4>
+                <p class="text-slate-400">Payments stay safely held until the buyer confirms receipt with their 6-digit OTP. Kartelog deducts 5% automatically and releases 95% to verified vendor & rider bank accounts.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/tracking.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/meet.js') }}"></script>
+</body>
+</html>

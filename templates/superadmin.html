@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <div>
+        <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-rose-600 live-pulse inline-block"></span>
+            <span class="text-xs font-black uppercase tracking-wider text-rose-700">Full SuperAdmin Intelligence & Event Monitor</span>
+        </div>
+        <h1 class="text-2xl md:text-3xl font-black text-slate-900 mt-1">Kartelog SuperAdmin Command Center</h1>
+        <p class="text-sm text-slate-600">Full details of all customers, vendors, dispatch riders, listings, orders, escrow, payouts, and live platform events.</p>
+    </div>
+    <a href="{{ url_for('export_superadmin_events_csv') }}" class="bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-xs font-bold">
+        Export Events CSV
+    </a>
+</div>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-bold text-slate-500 uppercase">5% Kartelog Commission</p>
+        <p class="text-2xl font-black text-emerald-700 mt-1">₦{{ "{:,.2f}".format(total_commission) }}</p>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-bold text-slate-500 uppercase">Ad Broadcast Revenue</p>
+        <p class="text-2xl font-black text-indigo-700 mt-1">₦{{ "{:,.2f}".format(total_ad_revenue) }}</p>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-bold text-slate-500 uppercase">Total Orders</p>
+        <p class="text-2xl font-black text-slate-900 mt-1">{{ all_orders|length }}</p>
+    </div>
+    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+        <p class="text-xs font-bold text-slate-500 uppercase">Total Users (C/V/R)</p>
+        <p class="text-2xl font-black text-slate-900 mt-1">{{ customers_list|length }} / {{ vendors_list|length }} / {{ riders_list|length }}</p>
+    </div>
+</div>
+
+<!-- FULL DETAILS: CUSTOMERS, VENDORS & DISPATCH RIDERS -->
+<div class="bg-white border border-slate-200 rounded-2xl p-6 mb-8 shadow-sm space-y-6">
+    <h2 class="text-lg font-extrabold text-slate-900">Complete Profiles: Customers, Vendors & Dispatch Riders</h2>
+
+    <!-- All Customers -->
+    <div>
+        <h3 class="text-xs font-black uppercase text-indigo-700 mb-2">All Customers ({{ customers_list|length }})</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b text-slate-500 uppercase">
+                        <th class="py-2 pr-3">Name</th>
+                        <th class="py-2 pr-3">Email & Phone</th>
+                        <th class="py-2 pr-3">Saved Addresses</th>
+                        <th class="py-2 pr-3">Poaching Flags</th>
+                        <th class="py-2">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in customers_list %}
+                    <tr class="border-b">
+                        <td class="py-2 pr-3 font-bold">{{ c.full_name }}</td>
+                        <td class="py-2 pr-3">{{ c.email }} | {{ c.phone }}</td>
+                        <td class="py-2 pr-3">{{ c.saved_delivery_address or 'N/A' }} {% if c.secondary_delivery_address %}/ {{ c.secondary_delivery_address }}{% endif %}</td>
+                        <td class="py-2 pr-3">{{ c.poaching_flags or 0 }}</td>
+                        <td class="py-2">
+                            <form action="{{ url_for('superadmin_toggle_suspend', user_id=c.id) }}" method="POST">
+                                <button class="px-2.5 py-1 rounded font-bold {% if c.is_suspended %}bg-emerald-600 text-white{% else %}bg-rose-50 text-rose-700 border border-rose-200{% endif %}">
+                                    {{ 'Unsuspend' if c.is_suspended else 'Suspend' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="5" class="py-3 text-slate-400">No customers registered yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- All Vendors -->
+    <div>
+        <h3 class="text-xs font-black uppercase text-emerald-700 mb-2">All Vendors ({{ vendors_list|length }})</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b text-slate-500 uppercase">
+                        <th class="py-2 pr-3">Vendor / Business</th>
+                        <th class="py-2 pr-3">Email & Phone</th>
+                        <th class="py-2 pr-3">Location & GPS</th>
+                        <th class="py-2 pr-3">Bank Account</th>
+                        <th class="py-2 pr-3">KYC Status</th>
+                        <th class="py-2">Controls</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in vendors_list %}
+                    <tr class="border-b">
+                        <td class="py-2 pr-3 font-bold">{{ v.full_name }} ({{ v.business_name or 'N/A' }})</td>
+                        <td class="py-2 pr-3">{{ v.email }} | {{ v.phone }}</td>
+                        <td class="py-2 pr-3">{{ v.business_address or 'N/A' }} ({{ v.business_lat }}, {{ v.business_lng }})</td>
+                        <td class="py-2 pr-3">{{ v.bank_name or 'N/A' }} - {{ v.account_number or 'N/A' }} ({{ v.account_name or 'N/A' }})</td>
+                        <td class="py-2 pr-3 font-bold">{{ v.verification_status }} (Verified: {{ v.is_verified }})</td>
+                        <td class="py-2 flex gap-1.5">
+                            {% if not v.is_verified %}
+                            <form action="{{ url_for('superadmin_verify_user', user_id=v.id, decision='approve') }}" method="POST">
+                                <button class="bg-emerald-600 text-white px-2.5 py-1 rounded font-bold">Verify</button>
+                            </form>
+                            {% endif %}
+                            <form action="{{ url_for('superadmin_toggle_suspend', user_id=v.id) }}" method="POST">
+                                <button class="px-2.5 py-1 rounded font-bold {% if v.is_suspended %}bg-emerald-600 text-white{% else %}bg-rose-50 text-rose-700 border border-rose-200{% endif %}">
+                                    {{ 'Unsuspend' if v.is_suspended else 'Suspend' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="py-3 text-slate-400">No vendors registered yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- All Dispatch Riders -->
+    <div>
+        <h3 class="text-xs font-black uppercase text-amber-700 mb-2">All Dispatch Riders ({{ riders_list|length }})</h3>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                    <tr class="border-b text-slate-500 uppercase">
+                        <th class="py-2 pr-3">Rider / Fleet</th>
+                        <th class="py-2 pr-3">Email & Phone</th>
+                        <th class="py-2 pr-3">Zone & Live GPS</th>
+                        <th class="py-2 pr-3">Bank Account</th>
+                        <th class="py-2 pr-3">KYC Status</th>
+                        <th class="py-2">Controls</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in riders_list %}
+                    <tr class="border-b">
+                        <td class="py-2 pr-3 font-bold">{{ r.full_name }} ({{ r.business_name or 'N/A' }})</td>
+                        <td class="py-2 pr-3">{{ r.email }} | {{ r.phone }}</td>
+                        <td class="py-2 pr-3">{{ r.service_zone }} | GPS: ({{ r.current_lat }}, {{ r.current_lng }}) | Online: {{ r.is_online }}</td>
+                        <td class="py-2 pr-3">{{ r.bank_name or 'N/A' }} - {{ r.account_number or 'N/A' }} ({{ r.account_name or 'N/A' }})</td>
+                        <td class="py-2 pr-3 font-bold">{{ r.verification_status }} (Verified: {{ r.is_verified }})</td>
+                        <td class="py-2 flex gap-1.5">
+                            {% if not r.is_verified %}
+                            <form action="{{ url_for('superadmin_verify_user', user_id=r.id, decision='approve') }}" method="POST">
+                                <button class="bg-emerald-600 text-white px-2.5 py-1 rounded font-bold">Verify</button>
+                            </form>
+                            {% endif %}
+                            <form action="{{ url_for('superadmin_toggle_suspend', user_id=r.id) }}" method="POST">
+                                <button class="px-2.5 py-1 rounded font-bold {% if r.is_suspended %}bg-emerald-600 text-white{% else %}bg-rose-50 text-rose-700 border border-rose-200{% endif %}">
+                                    {{ 'Unsuspend' if r.is_suspended else 'Suspend' }}
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="py-3 text-slate-400">No dispatch riders registered yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Real-Time Event Stream & Audit Log -->
+<div class="bg-slate-950 text-slate-100 rounded-3xl p-6 mb-8 shadow-xl border border-slate-800">
+    <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+        <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-pulse inline-block"></span>
+            <h2 class="text-lg font-extrabold text-white">Every Single Platform Event (Live Stream + Audit Log)</h2>
+        </div>
+
+        <form method="GET" class="flex flex-wrap gap-2">
+            <select name="category" class="bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs">
+                <option value="">All Categories</option>
+                <option value="AUTH" {% if category_filter=='AUTH' %}selected{% endif %}>AUTH</option>
+                <option value="KYC" {% if category_filter=='KYC' %}selected{% endif %}>KYC</option>
+                <option value="LISTING" {% if category_filter=='LISTING' %}selected{% endif %}>LISTING</option>
+                <option value="NEGOTIATION" {% if category_filter=='NEGOTIATION' %}selected{% endif %}>NEGOTIATION</option>
+                <option value="ESCROW" {% if category_filter=='ESCROW' %}selected{% endif %}>ESCROW</option>
+                <option value="PAYOUT" {% if category_filter=='PAYOUT' %}selected{% endif %}>PAYOUT</option>
+                <option value="GPS" {% if category_filter=='GPS' %}selected{% endif %}>GPS</option>
+                <option value="CALL" {% if category_filter=='CALL' %}selected{% endif %}>CALL</option>
+                <option value="CHAT" {% if category_filter=='CHAT' %}selected{% endif %}>CHAT</option>
+                <option value="AD" {% if category_filter=='AD' %}selected{% endif %}>AD</option>
+                <option value="SUPPORT" {% if category_filter=='SUPPORT' %}selected{% endif %}>SUPPORT</option>
+                <option value="MODERATION" {% if category_filter=='MODERATION' %}selected{% endif %}>MODERATION</option>
+                <option value="FRAUD_GUARD" {% if category_filter=='FRAUD_GUARD' %}selected{% endif %}>FRAUD_GUARD</option>
+            </select>
+            <input type="text" name="q" value="{{ q }}" placeholder="Search actor or event..." class="bg-slate-900 border border-slate-700 text-white rounded-lg px-3 py-1.5 text-xs">
+            <button class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">Filter</button>
+        </form>
+    </div>
+
+    <div id="liveEventFeed" class="max-h-96 overflow-y-auto space-y-2 pr-1 font-mono text-xs">
+        {% for ev in events %}
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2">
+            <div class="flex items-start gap-3">
+                <span class="px-2 py-0.5 rounded font-bold text-[10px]
+                    {% if ev.severity == 'success' %}bg-emerald-500/20 text-emerald-300
+                    {% elif ev.severity == 'warning' %}bg-amber-500/20 text-amber-300
+                    {% elif ev.severity == 'critical' %}bg-rose-500/20 text-rose-300
+                    {% else %}bg-sky-500/20 text-sky-300{% endif %}">
+                    {{ ev.event_category }}
+                </span>
+                <div>
+                    <p class="text-white">{{ ev.description }}</p>
+                    <p class="text-slate-400 text-[11px] mt-0.5">Actor: {{ ev.actor_name }} [{{ ev.actor_role }}] | IP: {{ ev.ip_address }}</p>
+                </div>
+            </div>
+            <span class="text-slate-400 text-[11px] whitespace-nowrap">{{ ev.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Escrow & Orders Oversight -->
+<div class="bg-white border border-slate-200 rounded-2xl p-6 mb-8 shadow-sm">
+    <h2 class="text-lg font-extrabold mb-4">All Orders & Escrow Oversight</h2>
+    <div class="space-y-3 text-xs">
+        {% for o in all_orders %}
+        <div class="border rounded-xl p-3 flex flex-wrap justify-between items-center gap-3">
+            <div>
+                <p class="font-bold">{{ o.order_ref }} — {{ o.item_summary }} <span class="text-emerald-700 uppercase">[{{ o.order_status }}]</span></p>
+                <p class="text-slate-500">Customer: {{ o.customer.full_name }} ({{ o.customer.email }}) | Vendor: {{ o.vendor.full_name if o.vendor else 'N/A' }} | Rider: {{ o.rider.full_name if o.rider else 'Unassigned' }}</p>
+                <p class="text-slate-500">Paid: ₦{{ "{:,.2f}".format(o.total_paid or 0) }} | 5% Fee: ₦{{ "{:,.2f}".format((o.kartelog_item_fee or 0) + (o.kartelog_rider_fee or 0)) }} | Status: {{ o.payment_status }}</p>
+            </div>
+            {% if o.payment_status == 'escrow_held' %}
+            <div class="flex gap-2">
+                <form action="{{ url_for('superadmin_force_release', order_id=o.id) }}" method="POST">
+                    <button class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">Force Release 95%</button>
+                </form>
+                <form action="{{ url_for('superadmin_refund_escrow', order_id=o.id) }}" method="POST">
+                    <button class="bg-rose-600 text-white px-3 py-1.5 rounded-lg font-bold">Refund & Restock</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-slate-500">No orders placed yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Support Tickets -->
+<div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+    <h2 class="text-lg font-extrabold mb-4">Disputes, Feedback & Support Tickets</h2>
+    <div class="space-y-3 max-h-80 overflow-y-auto text-xs">
+        {% for t in tickets %}
+        <div class="border rounded-xl p-3 flex justify-between items-start gap-2">
+            <div>
+                <span class="font-black bg-slate-100 px-2 py-0.5 rounded">{{ t.ticket_ref }}</span>
+                <span class="font-bold uppercase text-indigo-700 ml-1">{{ t.ticket_type }}</span>
+                <p class="font-bold mt-1">{{ t.subject }}</p>
+                <p class="text-slate-600">{{ t.message }}</p>
+                <p class="text-slate-400 mt-1">From: {{ t.sender_name }} ({{ t.sender_email }}) | Order: {{ t.order_ref or 'N/A' }}</p>
+            </div>
+            {% if t.status != 'resolved' %}
+            <form action="{{ url_for('superadmin_resolve_ticket', ticket_id=t.id) }}" method="POST">
+                <button class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg font-bold">Resolve</button>
+            </form>
+            {% else %}
+            <span class="text-emerald-700 font-bold">Resolved</span>
+            {% endif %}
+        </div>
+        {% else %}
+        <p class="text-slate-500">No support tickets yet.</p>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    socket.emit('join_superadmin_monitor');
+    socket.on('superadmin_new_event', (ev) => {
+        const feed = document.getElementById('liveEventFeed');
+        if (!feed) return;
+        const row = document.createElement('div');
+        row.className = "bg-emerald-950/60 border border-emerald-500/40 rounded-xl p-3 flex flex-col md:flex-row md:items-center justify-between gap-2";
+        row.innerHTML = `
+            <div class="flex items-start gap-3">
+                <span class="px-2 py-0.5 rounded font-bold text-[10px] bg-emerald-500/20 text-emerald-300">${ev.category}</span>
+                <div>
+                    <p class="text-white">${ev.description}</p>
+                    <p class="text-slate-400 text-[11px] mt-0.5">Actor: ${ev.actor} [${ev.role}] | IP: ${ev.ip}</p>
+                </div>
+            </div>
+            <span class="text-emerald-300 text-[11px] whitespace-nowrap">${ev.timestamp}</span>
+        `;
+        feed.prepend(row);
+    });
+});
+</script>
+{% endblock %}
